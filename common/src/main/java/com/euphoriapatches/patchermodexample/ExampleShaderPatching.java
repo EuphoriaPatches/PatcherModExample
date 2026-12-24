@@ -1,5 +1,6 @@
 package com.euphoriapatches.patchermodexample;
 
+import com.euphoriapatches.shaderpatcher.ExistingOutput;
 import com.euphoriapatches.shaderpatcher.OutputNaming;
 import com.euphoriapatches.shaderpatcher.PatchResult;
 import com.euphoriapatches.shaderpatcher.PatchSource;
@@ -44,14 +45,15 @@ public final class ExampleShaderPatching {
 
     private static void apply(Path base, Path shaderpacks, OutputNaming naming) {
         try {
-            // A patcher only reads the patch header when it is built and is immutable, so it is cheap to create and could be kept
-            ShaderPatcher patcher = ShaderPatcher
-                    .builder(PatchSource.classpath(ExampleShaderPatching.class, PatchInfo.PATCH_RESOURCE))
-                    .expectPatchName(PatchInfo.SPEC.getPatchName()) // catches packaging mistakes: wrong .patch file in the jar
-                    .expectPatchVersion(PatchInfo.SPEC.getPatchVersion())
-                    .outputNaming(naming)
-                    .debugLog(Constants.LOG::debug) // the library never logs by itself, attach your own logger if you want to see what it does
-                    .build();
+            ShaderPatcher patcher = builder(naming).build();
+
+            // The patch lists all its files, so an incomplete pack can be rebuilt. This also restores files the user deleted
+            Path output = base.resolveSibling(patcher.getOutputName(base));
+            if (Files.isDirectory(output) && patcher.getMetadata().getFiles().stream()
+                    .anyMatch(file -> !Files.exists(output.resolve(file)))) {
+                Constants.LOG.warn("{} is incomplete, building it again", output);
+                patcher = builder(naming).existingOutput(ExistingOutput.REPLACE).build();
+            }
 
             // Checks the base, applies the patch and creates the pack folder. The base is never modified
             PatchResult result = patcher.apply(base, shaderpacks);
@@ -70,6 +72,16 @@ public final class ExampleShaderPatching {
             // Everything else, the class name says what happened and who has to act
             Constants.LOG.error("Failed to apply the patch to {}", base, e);
         }
+    }
+
+    // A patcher only reads the patch header when it is built and is immutable, so it is cheap to create and could be kept
+    private static ShaderPatcher.Builder builder(OutputNaming naming) {
+        return ShaderPatcher
+                .builder(PatchSource.classpath(ExampleShaderPatching.class, PatchInfo.PATCH_RESOURCE))
+                .expectPatchName(PatchInfo.SPEC.getPatchName()) // catches packaging mistakes: wrong .patch file in the jar
+                .expectPatchVersion(PatchInfo.SPEC.getPatchVersion())
+                .outputNaming(naming)
+                .debugLog(Constants.LOG::debug); // the library never logs by itself, attach your own logger if you want to see what it does
     }
 
     private ExampleShaderPatching() {

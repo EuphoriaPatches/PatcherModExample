@@ -22,7 +22,7 @@ Built from the [MultiLoader Template](https://github.com/jaredlll08/MultiLoader-
 
 
 This copies `shaderpacks/Base-120-v2.zip` into the dev game's `shaderpacks` folder. On startup the mod patches it and creates two packs next to it, one with
-`OutputNaming.BASE_PLUS_PATCH` and one with `OutputNaming.PATCH_ONLY`. Starting again skips them because they already exist.
+`OutputNaming.BASE_PLUS_PATCH` and one with `OutputNaming.PATCH_ONLY`. Starting again skips them because they already exist. A pack that is missing files is built again.
 
 Java 25 is needed to build, like with the template.
 
